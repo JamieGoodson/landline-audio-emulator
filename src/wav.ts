@@ -1,0 +1,23 @@
+export function wav(x: Float32Array, rate: number) {
+  const bytes = new ArrayBuffer(56 + x.byteLength),
+    view = new DataView(bytes)
+  const tag = (p: number, s: string) => [...s].forEach((ch, i) => view.setUint8(p + i, ch.charCodeAt(0)))
+  const u32 = (p: number, v: number) => view.setUint32(p, v, true)
+  tag(0, 'RIFF')
+  u32(4, bytes.byteLength - 8)
+  tag(8, 'WAVEfmt ')
+  u32(16, 16)
+  view.setUint16(20, 3, true)
+  view.setUint16(22, 1, true)
+  u32(24, rate)
+  u32(28, rate * 4)
+  view.setUint16(32, 4, true)
+  view.setUint16(34, 32, true)
+  tag(36, 'fact')
+  u32(40, 4)
+  u32(44, x.length)
+  tag(48, 'data')
+  u32(52, x.byteLength)
+  x.forEach((v, i) => view.setFloat32(56 + 4 * i, v, true))
+  return new Blob([bytes], { type: 'audio/wav' })
+}
